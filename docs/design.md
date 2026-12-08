@@ -442,8 +442,9 @@ mode `0600`). Beacon validates everything at start-up and exits with a clear mes
 Client IDs are lowercase letters, digits and hyphens. Origins are exact, lowercase
 `scheme://host[:port]` values with no path, user or trailing slash: an `http` or `https` origin, or a
 desktop build's custom-scheme origin such as `app://retroquest` (see [CORS](#cors)). `null` and the
-`file`, `ftp`, `ws` and `wss` schemes are refused, since no page an app serves has one as its origin. To add a client: install the App on its repository, add it to `BEACON_CLIENTS`, and
-restart Beacon.
+`file`, `ftp`, `ws`, `wss`, `about`, `blob`, `data` and `javascript` schemes are refused, since no
+page an app serves has one as its origin. To add a client: install the App on its repository, add
+it to `BEACON_CLIENTS`, and restart Beacon.
 
 ## Logging
 

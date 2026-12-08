@@ -87,6 +87,8 @@ describe("loadConfig", () => {
       { retroquest: { ...clients.retroquest, origins: ["app://u@retroquest"] } },
       { retroquest: { ...clients.retroquest, origins: ["app:retroquest"] } },
       { retroquest: { ...clients.retroquest, origins: ["app://"] } },
+      { retroquest: { ...clients.retroquest, origins: ["javascript://retroquest"] } },
+      { retroquest: { ...clients.retroquest, origins: ["app://retroquest?x"] } },
       { retroquest: { ...clients.retroquest, extra: true } },
     ];
     for (const value of bad) {

@@ -25,8 +25,8 @@ export class ConfigError extends Error {
 
 const NAME = /^[A-Za-z0-9_.-]+$/;
 
-/** The URL standard's special schemes no page has as its origin. */
-const NOT_PAGE_SCHEMES = new Set(["file:", "ftp:", "ws:", "wss:"]);
+/** Schemes no page has as its origin: an opaque origin (`null`) or none at all. */
+const NOT_PAGE_SCHEMES = new Set(["file:", "ftp:", "ws:", "wss:", "about:", "blob:", "data:", "javascript:"]);
 
 /**
  * `scheme://host[:port]` exactly, as a browser sends it in `Origin`: an http(s) page, or a desktop
@@ -37,13 +37,8 @@ const origin = z.string().refine((value) => {
   if (!/^[a-z][a-z0-9+.-]*:\/\/[^/?#]/.test(value) || value !== value.toLowerCase()) return false;
   try {
     const url = new URL(value);
-    return (
-      !NOT_PAGE_SCHEMES.has(url.protocol) &&
-      url.username === "" &&
-      url.password === "" &&
-      `${url.protocol}//${url.host}` === value &&
-      (url.pathname === "" || url.pathname === "/")
-    );
+    // Rebuilding the value from its parts refuses a user, path, query or fragment.
+    return !NOT_PAGE_SCHEMES.has(url.protocol) && `${url.protocol}//${url.host}` === value;
   } catch {
     return false;
   }
