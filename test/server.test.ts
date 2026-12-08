@@ -1,9 +1,10 @@
+import { generateKeyPairSync } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { GitHubError } from "../src/github.js";
 import { FakeFiler } from "./fake-filer.js";
 import { FixedWindowLimiter } from "../src/rate-limit.js";
 import { createApp, type AppOptions } from "../src/server.js";
-import type { Client } from "../src/config.js";
+import { loadConfig, type Client } from "../src/config.js";
 import { bytes, png, pngChunk, tinyJpeg, tinyWebp } from "./images.js";
 
 const RQ = "https://retroquest.rmstdope.eu";
@@ -149,6 +150,38 @@ describe("POST /v1/reports", () => {
     expect(wrongOrigin.status).toBe(403);
     expect(unknownClient.status).toBe(403);
     expect(await errorOf(wrongOrigin)).toEqual(await errorOf(unknownClient));
+  });
+
+  describe("from a desktop app", () => {
+    const DESKTOP = "app://retroquest";
+    const pem = generateKeyPairSync("rsa", { modulusLength: 2048 })
+      .privateKey.export({ type: "pkcs8", format: "pem" })
+      .toString();
+    // Loaded through the real configuration, so the origin has to pass its validation too.
+    const desktopClients = () =>
+      loadConfig({
+        GITHUB_APP_ID: "1",
+        GITHUB_APP_PRIVATE_KEY_BASE64: Buffer.from(pem).toString("base64"),
+        BEACON_CLIENTS: JSON.stringify({ retroquest: { repo: "rmstdope/retroquest", origins: [RQ, DESKTOP] } }),
+      }).clients;
+
+    it("files a report from a configured desktop origin and echoes it for CORS", async () => {
+      const { app, filer } = setup({ clients: desktopClients() });
+      const res = await post(app, report, { origin: DESKTOP });
+      expect(res.status).toBe(201);
+      expect(res.headers.get("access-control-allow-origin")).toBe(DESKTOP);
+      expect(filer.filed[0]?.repo).toEqual({ owner: "rmstdope", name: "retroquest" });
+    });
+
+    it("refuses a desktop origin no client allows, and the opaque origin null", async () => {
+      const { app, filer } = setup({ clients: desktopClients() });
+      for (const origin of ["app://other", "null"]) {
+        const res = await post(app, report, { origin });
+        expect(res.status, origin).toBe(403);
+        expect(res.headers.get("access-control-allow-origin"), origin).toBeNull();
+      }
+      expect(filer.filed).toEqual([]);
+    });
   });
 
   it("refuses a body that is not JSON by content type", async () => {

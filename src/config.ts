@@ -25,15 +25,29 @@ export class ConfigError extends Error {
 
 const NAME = /^[A-Za-z0-9_.-]+$/;
 
-/** `scheme://host[:port]` exactly, as a browser sends it in `Origin`. */
+/** The URL standard's special schemes no page has as its origin. */
+const NOT_PAGE_SCHEMES = new Set(["file:", "ftp:", "ws:", "wss:"]);
+
+/**
+ * `scheme://host[:port]` exactly, as a browser sends it in `Origin`: an http(s) page, or a desktop
+ * app's page served from a standard custom scheme such as Electron's `app://retroquest`. Never
+ * `null`, which every opaque-origin page sends (a `file://` page, a sandboxed iframe).
+ */
 const origin = z.string().refine((value) => {
+  if (!/^[a-z][a-z0-9+.-]*:\/\/[^/?#]/.test(value) || value !== value.toLowerCase()) return false;
   try {
     const url = new URL(value);
-    return (url.protocol === "http:" || url.protocol === "https:") && url.origin === value;
+    return (
+      !NOT_PAGE_SCHEMES.has(url.protocol) &&
+      url.username === "" &&
+      url.password === "" &&
+      `${url.protocol}//${url.host}` === value &&
+      (url.pathname === "" || url.pathname === "/")
+    );
   } catch {
     return false;
   }
-}, "must be an exact http(s) origin, with no path or trailing slash");
+}, "must be an exact origin, scheme://host[:port], with no path or trailing slash");
 
 const ClientsSchema = z
   .record(
