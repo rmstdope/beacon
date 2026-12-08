@@ -79,6 +79,16 @@ describe("loadConfig", () => {
       { retroquest: { ...clients.retroquest, origins: ["https://retroquest.rmstdope.eu/"] } },
       { retroquest: { ...clients.retroquest, origins: ["https://retroquest.rmstdope.eu/play"] } },
       { retroquest: { ...clients.retroquest, origins: ["ftp://retroquest.rmstdope.eu"] } },
+      { retroquest: { ...clients.retroquest, origins: ["null"] } },
+      { retroquest: { ...clients.retroquest, origins: ["file://retroquest"] } },
+      { retroquest: { ...clients.retroquest, origins: ["app://retroquest/"] } },
+      { retroquest: { ...clients.retroquest, origins: ["app://retroquest/play"] } },
+      { retroquest: { ...clients.retroquest, origins: ["app://RetroQuest"] } },
+      { retroquest: { ...clients.retroquest, origins: ["app://u@retroquest"] } },
+      { retroquest: { ...clients.retroquest, origins: ["app:retroquest"] } },
+      { retroquest: { ...clients.retroquest, origins: ["app://"] } },
+      { retroquest: { ...clients.retroquest, origins: ["javascript://retroquest"] } },
+      { retroquest: { ...clients.retroquest, origins: ["app://retroquest?x"] } },
       { retroquest: { ...clients.retroquest, extra: true } },
     ];
     for (const value of bad) {
@@ -92,6 +102,14 @@ describe("loadConfig", () => {
     const value = { dev: { repo: "rmstdope/beacon", origins: ["http://localhost:5173"] } };
     expect(loadConfig(env({ BEACON_CLIENTS: JSON.stringify(value) })).clients.get("dev")?.origins).toEqual([
       "http://localhost:5173",
+    ]);
+  });
+
+  it("accepts a desktop app's custom-scheme origin", () => {
+    const value = { retroquest: { ...clients.retroquest, origins: ["https://retroquest.rmstdope.eu", "app://retroquest"] } };
+    expect(loadConfig(env({ BEACON_CLIENTS: JSON.stringify(value) })).clients.get("retroquest")?.origins).toEqual([
+      "https://retroquest.rmstdope.eu",
+      "app://retroquest",
     ]);
   });
 });

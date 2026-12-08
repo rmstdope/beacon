@@ -205,6 +205,12 @@ is agreed with the app that sends a save.
   configured origins. Beacon echoes that origin in `Access-Control-Allow-Origin` and sends
   `Vary: Origin`, and exposes `Retry-After` with `Access-Control-Expose-Headers` (it is not
   CORS-safelisted, so a browser would otherwise hide it). Credentials are never allowed.
+- A desktop build is allowed the same way. An Electron app that serves its page from a privileged
+  **standard** scheme (`protocol.registerSchemesAsPrivileged` with `standard: true`) has a real
+  origin such as `app://retroquest`, which its requests send in `Origin` and which is configured
+  like any other. A page loaded from `file://`, a sandboxed iframe and every other opaque origin
+  send `Origin: null` instead; `null` cannot be configured, because any such page anywhere would
+  match it. A request from Electron's main process sends no `Origin` and is refused like any other.
 - A `POST` with no `Origin` header is rejected with `403`. Every browser sends one on a
   cross-origin request, so this only turns away the laziest scripts. It is not a security
   boundary, which is why the limits below exist.
@@ -424,7 +430,7 @@ mode `0600`). Beacon validates everything at start-up and exits with a clear mes
 {
   "retroquest": {
     "repo": "rmstdope/retroquest",
-    "origins": ["https://retroquest.rmstdope.eu"]
+    "origins": ["https://retroquest.rmstdope.eu", "app://retroquest"]
   },
   "neser": {
     "repo": "rmstdope/neser",
@@ -433,9 +439,12 @@ mode `0600`). Beacon validates everything at start-up and exits with a clear mes
 }
 ```
 
-Client IDs are lowercase letters, digits and hyphens. Origins are exact `scheme://host[:port]` values
-with no path. To add a client: install the App on its repository, add it to `BEACON_CLIENTS`, and
-restart Beacon.
+Client IDs are lowercase letters, digits and hyphens. Origins are exact, lowercase
+`scheme://host[:port]` values with no path, user or trailing slash: an `http` or `https` origin, or a
+desktop build's custom-scheme origin such as `app://retroquest` (see [CORS](#cors)). `null` and the
+`file`, `ftp`, `ws`, `wss`, `about`, `blob`, `data` and `javascript` schemes are refused, since no
+page an app serves has one as its origin. To add a client: install the App on its repository, add
+it to `BEACON_CLIENTS`, and restart Beacon.
 
 ## Logging
 

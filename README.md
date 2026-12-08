@@ -43,6 +43,7 @@ issue, too.
    Applications → rmstdope-beacon → Configure).
 2. Add the client to `BEACON_CLIENTS` in `/srv/rmstdope/secrets/beacon/web.env` on the VPS:
    `"<client-id>": {"repo": "rmstdope/<repo>", "origins": ["https://<app>.rmstdope.eu"]}`.
+   A desktop build adds its own origin, such as `"app://retroquest"`: see [CORS](docs/design.md#cors).
 3. Restart Beacon. Its start-up log warns about any configured repository the App is not installed on.
 4. Protect the repository's default branch with a ruleset the App cannot bypass: the App can write
    contents, which it needs for the `beacon-screenshots` branch (screenshots and saves).
